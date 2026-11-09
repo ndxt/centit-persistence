@@ -1085,12 +1085,20 @@ public abstract class ParamsDrivenSQL {
         if (existing == null || existing.isEmpty() || additional == null || additional.isEmpty()) {
             return false;
         }
-        for (String name : additional.keySet()) {
-            if (existing.containsKey(name)) {
+        for (Map.Entry<String, Object> entry : additional.entrySet()) {
+            String name = entry.getKey();
+            if (!existing.containsKey(name)) continue;
+            // Scope bindings are private; ordinary SQL fragments may share a binding.
+            if (name.startsWith("__rs_") || !sameBinding(existing.get(name), entry.getValue())) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean sameBinding(Object left, Object right) {
+        return left == right || (left != null && right != null
+            && left.getClass() == right.getClass() && Objects.deepEquals(left, right));
     }
 
     private static void appendStrictFilterPieces(StringBuilder sql,

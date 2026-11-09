@@ -216,6 +216,28 @@ class ParamsDrivenSQLStrictTest {
     }
 
     @Test
+    void unionBranchesCanReuseTheSameBusinessParameterUnderEitherAccessMode() {
+        String branch = "select id from orders o where 1=1 {required orders:o} "
+            + "[:unit| and o.unit=:unit]";
+        for (StrictSqlAccess access : List.of(StrictSqlAccess.FULL, StrictSqlAccess.FILTERED)) {
+            StrictSqlResult result = translate(branch + " union all " + branch, access,
+                List.of(filter("owner", "[orders.owner]={owner}")), Map.of("unit", "A", "owner", "U1"));
+            assertTrue(result.isReady());
+            assertEquals("A", result.query().getParams().get("unit"));
+            assertEquals(3, result.query().getQuery().split(":unit", -1).length);
+        }
+    }
+
+    @Test
+    void differentBusinessValuesCannotShareOneParameterAlias() {
+        StrictSqlResult result = translate("select id from orders where 1=1 "
+                + "[first:chosen| and unit=:chosen] [second:chosen| and owner=:chosen]",
+            StrictSqlAccess.FULL, List.of(), Map.of("first", "A", "second", "B"));
+        assertEquals(StrictSqlReasonCode.PARAMETER_COLLISION, result.reasonCode());
+        assertNull(result.query());
+    }
+
+    @Test
     void filterParameterCannotOverwriteExistingNamedParameter() {
         StrictSqlResult result = translate(
             "select * from orders o where o.status=:__rs_a0_f0_user "
