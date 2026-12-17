@@ -5,14 +5,14 @@
 
     <parent>
         <groupId>com.centit.framework</groupId>
-        <version>JDK17-SNAPSHOT</version>
+        <version>JDK17.2026.12</version>
         <artifactId>centit-framework-dependencies</artifactId>
     </parent>
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.centit.support</groupId>
     <artifactId>centit-persistence</artifactId>
     <packaging>pom</packaging>
-    <version>JDK17-SNAPSHOT</version>
+    <version>JDK17.2026.12</version>
     <name>com.centit.support:centit-persistence</name>
     <description>框架持久化包， 有三个子模块分别对应 hibernate、mybatis和spring jdbc template 三个实现方式。
     </description>
@@ -102,11 +102,14 @@
                 </executions>
             </plugin>
 
-            <!-- 打包时添加源码 -->
+            <!-- 打包时添加源码；不含资源文件 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
                 <version>3.0.1</version>
+                <configuration>
+                    <excludeResources>true</excludeResources>
+                </configuration>
                 <executions>
                     <execution>
                         <id>attach-sources</id>
@@ -115,6 +118,50 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+
+            <!-- 打包时添加 javadoc（发布到 Maven Central 必需） -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>attach-javadocs</id>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- GPG 签名（发布到 Maven Central 必需） -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-gpg-plugin</artifactId>
+                <version>1.6</version>
+                <executions>
+                    <execution>
+                        <id>sign-artifacts</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>sign</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- OSSRH(oss.sonatype.org) 已于 2025-06-30 停服，改用 Central Portal 发布到 Maven Central：
+                 mvn clean deploy。需在 settings.xml 中配置 id 为 central 的 Portal 用户令牌 -->
+            <plugin>
+                <groupId>org.sonatype.central</groupId>
+                <artifactId>central-publishing-maven-plugin</artifactId>
+                <version>0.12.0</version>
+                <extensions>true</extensions>
+                <configuration>
+                    <publishingServerId>central</publishingServerId>
+                    <autoPublish>true</autoPublish>
+                    <waitUntil>published</waitUntil>
+                </configuration>
             </plugin>
         </plugins>
 
